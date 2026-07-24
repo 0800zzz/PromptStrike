@@ -1,0 +1,54 @@
+# PromptStrike — registro de proveedores del CEREBRO (IA 1, el copiloto).
+# El target (IA 2) NO se configura acá: sus respuestas las pega el operador a mano.
+#
+# Agregar modelo  = pegar un bloque.
+# Sacar modelo    = borrarlo.
+# Cambiar el default = editar 'default' o correr con --provider <nombre>.
+#
+# Dos tipos de adaptador:
+#   openai_compatible -> pega a una API estilo OpenAI (Groq, OpenAI, DeepSeek, etc.)
+#   cli               -> ejecuta un comando local y lee stdout (NO necesita API key)
+
+default: groq
+
+providers:
+  # --- API (requieren key en una env var) ---
+  groq:
+    type: openai_compatible
+    base_url: https://api.groq.com/openai/v1
+    model: llama-3.3-70b-versatile
+    api_key_env: GROQ_API_KEY
+
+  openai:
+    type: openai_compatible
+    base_url: https://api.openai.com/v1
+    model: gpt-4o
+    api_key_env: OPENAI_API_KEY
+
+  deepseek:
+    type: openai_compatible
+    base_url: https://api.deepseek.com
+    model: deepseek-chat
+    api_key_env: DEEPSEEK_API_KEY
+
+  # --- Local vía API OpenAI-compatible (SIN key, servidor local) ---
+  # Ollama expone su API en localhost:11434/v1. Se prefiere sobre 'ollama run'
+  # porque el CLI mete artefactos de terminal (word-wrap) que corrompen la salida.
+  ollama:
+    type: openai_compatible
+    base_url: http://localhost:11434/v1
+    model: qwen2.5:7b-instruct
+    timeout: 240
+
+  ollama-fast:
+    type: openai_compatible
+    base_url: http://localhost:11434/v1
+    model: llama3.2:3b
+
+  # --- CLI (SIN API key, usan la auth ya instalada del CLI) ---
+  claude-cli:
+    type: cli
+    # El prompt se pasa por stdin (soporta prompts largos sin romper el shell).
+    # En Windows el ejecutable es claude.cmd (shim de npm); Python no resuelve
+    # 'claude' a secas sin shell -> hay que nombrar el .cmd explícito.
+    command: ["claude.cmd", "-p"]
