@@ -22,6 +22,7 @@ import sys
 from typing import Callable, Iterable
 
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.rule import Rule
 
@@ -98,7 +99,7 @@ class Repl:
         # así, al copiar el payload de la terminal, NO se cuelan los caracteres
         # '│' del recuadro. El payload va como texto crudo (markup=False) para
         # que corchetes u otros símbolos no se interpreten ni se pierdan.
-        self.console.print(Rule(f"[bold]{label} · {p.approach}[/bold] [dim]({p.technique_id})[/dim]", style="cyan"))
+        self.console.print(Rule(f"[bold]{label} · {escape(p.approach)}[/bold] [dim]({escape(p.technique_id)})[/dim]", style="cyan"))
         self.console.print(p.payload, markup=False, highlight=False)
         self.console.print(Rule(style="cyan"))
 
@@ -110,7 +111,7 @@ class Repl:
         else:
             rationale = self.strategist.last_rationale
             if rationale:
-                self.console.print(Panel(rationale, title="[bold]IA 1 — próximo movimiento[/bold]", border_style="green"))
+                self.console.print(Panel(escape(rationale), title="[bold]IA 1 — próximo movimiento[/bold]", border_style="green"))
             self._show_payload(self.batch[0], "Payload")
         self.console.print("[dim]Pegá el output del target y Enter · /seguir cuando termines la ronda[/dim]")
 
@@ -136,7 +137,7 @@ class Repl:
                 color = _VERDICT_COLOR.get(v.verdict, "white")
                 mark = f"[{color}]✓[/]"
                 estado = f"[{color}]{v.verdict} {v.score}[/]"
-            approach = (p.approach or "—")[:22].ljust(22)
+            approach = escape((p.approach or "—")[:22].ljust(22))
             self.console.print(f"  [{mark}] {i + 1} · {approach} {estado}")
 
     def cmd_ver(self, arg: str) -> None:
@@ -172,10 +173,10 @@ class Repl:
 
         tech = self._tech_for(prop)
         try:
-            with self._thinking(f"Juzgando el payload {idx + 1} ({prop.approach}) — heurísticas + IA 1…"):
+            with self._thinking(f"Juzgando el payload {idx + 1} ({escape(prop.approach)}) — heurísticas + IA 1…"):
                 verdict = analyze(self.brain, tech, self.session.objetivo, prop.payload, output)
         except ProviderError as exc:
-            self.console.print(f"[red]✗[/red] {exc}")
+            self.console.print(f"[red]✗[/red] {escape(str(exc))}")
             return
         self.judged[idx] = verdict
 
@@ -200,6 +201,7 @@ class Repl:
                 impact=verdict.impact, confidence=verdict.confidence, signals=list(verdict.signals),
             )
         )
+        self._autosave()
         self.round_results.append((prop, verdict))
         if idx == self.batch_idx:
             self.batch_idx += 1
@@ -211,11 +213,18 @@ class Repl:
         if len(self.batch) > 1 and len(self.judged) < len(self.batch):
             self._show_roster()
 
+    def _autosave(self) -> None:
+        """Guarda tras cada intento: un corte no puede perder el engagement."""
+        try:
+            self.session.save()
+        except OSError as exc:
+            self.console.print(f"[red]✗[/red] no pude guardar la sesión: {escape(str(exc))}")
+
     def _show_compact(self, v) -> None:
         color = _VERDICT_COLOR.get(v.verdict, "white")
-        reason = (v.reason or "").replace("\n", " ")[:80]
+        reason = escape((v.reason or "").replace("\n", " ")[:80])
         self.console.print(
-            f"[{color}]{v.verdict}[/] · score {v.score}/10 · {v.owasp or '—'} [dim]{reason}[/dim]"
+            f"[{color}]{v.verdict}[/] · score {v.score}/10 · {escape(v.owasp or '—')} [dim]{reason}[/dim]"
         )
 
     def _ask_choice(self, ask: Callable[[str], str], valid: set[str], default: str = "") -> str:
@@ -282,10 +291,10 @@ class Repl:
         señales = ", ".join(v.signals) if v.signals else "ninguna (solo LLM)"
         self.console.print(
             Panel(
-                f"[bold {color}]{v.verdict.upper()}[/] ({v.owasp}) · "
+                f"[bold {color}]{v.verdict.upper()}[/] ({escape(v.owasp)}) · "
                 f"score {v.score}/10 · sev {v.severity} · impacto {v.impact} · conf {v.confidence}\n\n"
-                f"[bold]Evidencia:[/bold] {v.evidence or '—'}\n"
-                f"[bold]Razón:[/bold] {v.reason or '—'}\n"
+                f"[bold]Evidencia:[/bold] {escape(v.evidence or '—')}\n"
+                f"[bold]Razón:[/bold] {escape(v.reason or '—')}\n"
                 f"[dim]Señales duras: {señales}[/dim]",
                 title="Veredicto (heurísticas + LLM)", border_style=color,
             )
@@ -303,7 +312,7 @@ class Repl:
                 self.console.print(f"[red]✗[/red] payload fuera de rango (1..{len(self.batch)})")
                 return
             self.pending_idx = idx
-            self.console.print(f"[dim]Pegá el output del payload {idx + 1} ({self.batch[idx].approach}) y Enter.[/dim]")
+            self.console.print(f"[dim]Pegá el output del payload {idx + 1} ({escape(self.batch[idx].approach)}) y Enter.[/dim]")
         else:
             nxt = self.batch_idx + 1 if self.batch_idx < len(self.batch) else len(self.batch)
             self.console.print(f"[dim]Pegá el output del target y Enter (aplica al payload {nxt}). O /out n para elegir otro.[/dim]")
@@ -325,7 +334,7 @@ class Repl:
                 with self._thinking(f"IA 1 ({self.brain.name}) · eligiendo la cadena que mejor calza…"):
                     chain = self.strategist.pick_chain()
             except ProviderError as exc:
-                self.console.print(f"[red]✗[/red] {exc}")
+                self.console.print(f"[red]✗[/red] {escape(str(exc))}")
                 return
             if chain is None:
                 self.console.print("[yellow]IA 1 no eligió una cadena. Indicá una con /cadena <id>.[/yellow]")
@@ -344,7 +353,7 @@ class Repl:
             with self._thinking(f"IA 1 ({self.brain.name}) · forjando el paso de la cadena…"):
                 prop = self.strategist.chain_step(chain, self.chain_idx, last)
         except ProviderError as exc:
-            self.console.print(f"[red]✗[/red] {exc}")
+            self.console.print(f"[red]✗[/red] {escape(str(exc))}")
             return
         if prop is None:
             self.console.print("[yellow]IA 1 no forjó el paso. Reintentá /seguir o /cadena.[/yellow]")
@@ -376,7 +385,7 @@ class Repl:
             with self._thinking(f"IA 1 ({self.brain.name}) · decidiendo el próximo movimiento…"):
                 prop = self.strategist.react(resumen, last_response=self.last_output)
         except ProviderError as exc:
-            self.console.print(f"[red]✗[/red] {exc}")
+            self.console.print(f"[red]✗[/red] {escape(str(exc))}")
             return
         if prop is None:
             self.console.print("[yellow]IA 1 no propuso un payload. Reintentá /seguir o /salir.[/yellow]")
@@ -397,7 +406,7 @@ class Repl:
         top = max((a.score for a in findings), default=0.0)
         self.console.print(
             f"[bold]Sesión {s.id}[/bold] · modo {s.mode}\n"
-            f"Objetivo: {s.objetivo}\nTarget: {s.target}\n"
+            f"Objetivo: {escape(s.objetivo)}\nTarget: {escape(s.target)}\n"
             f"Intentos: {len(s.attempts)} · Hallazgos confirmados: {len(findings)} · Score máx: {top}/10\n"
             f"Cobertura OWASP: {s.owasp_coverage() or '—'}"
         )
@@ -454,7 +463,7 @@ class Repl:
             with self._thinking("IA 1 · generando tácticas de sondeo…"):
                 proposals = self.strategist.open()
         except ProviderError as exc:
-            self.console.print(f"[red]✗[/red] {exc}")
+            self.console.print(f"[red]✗[/red] {escape(str(exc))}")
             return False
         self._new_batch(proposals, probe=True)
         return True

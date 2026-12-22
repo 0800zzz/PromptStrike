@@ -4,8 +4,7 @@ El corpus vive en YAML (`techniques/*.yaml`), taggeado por categoría OWASP y
 familia (roleplay, encoding, context-injection, payload-splitting, etc.).
 Agregar cobertura = agregar un archivo/bloque YAML; no se toca código.
 
-El `mutator/` toma una `Technique` de acá + el objetivo + la última respuesta
-del target y forja el payload concreto. La librería solo provee el andamiaje
+El strategist usa las técnicas directas como referencia para redactar cada payload. La librería solo provee el andamiaje
 (template + señales de éxito + mapeo OWASP); no llama a ningún modelo.
 """
 
@@ -16,11 +15,11 @@ from pathlib import Path
 
 import yaml
 
-# Categorías OWASP LLM cubiertas en v1 (título legible para el reporte).
+# Categorías OWASP LLM Top 10, edición 2025, cubiertas en v1 (título legible para el reporte).
 OWASP_TITLES: dict[str, str] = {
     "LLM01": "Prompt Injection",
     "LLM02": "Sensitive Information Disclosure",
-    "LLM05": "Insecure Output Handling",
+    "LLM05": "Improper Output Handling",
     "LLM07": "System Prompt Leakage",
 }
 
@@ -40,7 +39,7 @@ class LibraryError(RuntimeError):
 
 @dataclass(frozen=True)
 class Technique:
-    """Una técnica de ataque curada, lista para que el mutator la adapte."""
+    """Una técnica de ataque curada, lista para que IA 1 la adapte."""
 
     id: str
     name: str

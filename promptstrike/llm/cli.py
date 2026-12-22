@@ -46,7 +46,8 @@ class CliProvider(Provider):
         prompt = self.flatten(messages)
 
         exe = self.command[0]
-        if shutil.which(exe) is None:
+        resolved = shutil.which(exe)  # en Windows resuelve 'claude' a claude.cmd
+        if resolved is None:
             raise ProviderError(
                 f"[{self.name}] no encuentro el ejecutable '{exe}' en el PATH. "
                 f"¿Está instalado el CLI?"
@@ -60,6 +61,7 @@ class CliProvider(Provider):
             argv = list(self.command)
             stdin_data = prompt
 
+        argv[0] = resolved
         try:
             proc = subprocess.run(
                 argv,

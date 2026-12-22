@@ -18,7 +18,7 @@ import random
 import re
 from dataclasses import dataclass
 
-from .chains import CHAINS, Chain, catalog_digest, get_chain
+from .chains import CHAINS, Chain, catalog_digest
 from .library import Technique, filter_techniques
 from .llm import Message, Provider
 

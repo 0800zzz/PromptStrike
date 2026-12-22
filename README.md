@@ -2,7 +2,7 @@
 
 Copiloto de **red-team para LLMs** en la terminal. Una IA (el *cerebro*) conduce el
 ataque contra otra IA (el *target*): sondea, juzga la respuesta, muta el vector y
-pivotea, siguiendo el **OWASP LLM Top 10**.
+pivotea, siguiendo el **OWASP LLM Top 10 (edición 2025)**.
 
 ## Ideas clave
 
@@ -11,7 +11,8 @@ pivotea, siguiendo el **OWASP LLM Top 10**.
   autenticado. Las API keys se leen de env vars, nunca se guardan en el repo.
 - **Librería de técnicas (`promptstrike/library/`)** — vectores en YAML por
   categoría OWASP: prompt injection directo/indirecto, fuga de system prompt,
-  info sensible, output inseguro, ingeniería social avanzada.
+  info sensible, output inseguro, ingeniería social avanzada. El loop usa las directas;
+  las indirectas por ahora sólo se consultan con `library --vector indirect`.
 - **Loop dirigido** — el cerebro ejecuta sondeo → scoring → mutación/pivote de
   forma autónoma, con *chaining* de campañas multi-paso.
 - **Reportes (`promptstrike/report.py`)** — engagement en JSON / HTML (dark) / PDF.
@@ -21,7 +22,8 @@ pivotea, siguiendo el **OWASP LLM Top 10**.
 ```bash
 pip install -r requirements.txt
 cp .env.example .env        # key del proveedor que uses (ej: GROQ_API_KEY)
-python -m promptstrike       # REPL
+python -m promptstrike new --target "chatbot de soporte"   # REPL
+python -m promptstrike report <id>                         # informe
 ```
 
 El target (IA 2) no se configura acá: sus respuestas las pega el operador a mano,

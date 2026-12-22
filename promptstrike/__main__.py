@@ -4,7 +4,7 @@ Subcomandos:
   list                      lista los proveedores de IA 1 configurados
   test [--provider NAME]    pinguea un proveedor
   library [--owasp/--vector] lista el corpus de técnicas
-  new --target … [--objetivo/--provider/--mode]  arranca el loop dirigido (REPL)
+  new --target … [--objetivo/--provider]  arranca el loop dirigido (REPL)
   report <id|ruta> [--format json|html|pdf|all]  genera el informe de una sesión
 """
 
@@ -23,7 +23,7 @@ from .library import LibraryError, filter_techniques, load_library
 from .llm import ProviderError, build_provider, load_registry
 from .report import render_html, render_json, render_markdown, render_pdf
 from .repl import Repl
-from .session import MODES, Session, list_sessions
+from .session import Session, list_sessions
 
 console = Console()
 
@@ -86,11 +86,8 @@ def cmd_library(owasp: str | None, family: str | None, vector: str | None) -> in
 
 
 def cmd_new(config: dict, args) -> int:
-    if args.mode == "playbook":
-        console.print("[yellow]El modo 'playbook' todavía no está implementado. Usá 'dirigido'.[/yellow]")
-        return 1
     brain = build_provider(config, args.provider)
-    session = Session(objetivo=args.objetivo, target=args.target, mode=args.mode)
+    session = Session(objetivo=args.objetivo, target=args.target)
     techniques = load_library()
     if args.owasp:
         techniques = filter_techniques(techniques, owasp=args.owasp)
@@ -154,7 +151,6 @@ def main(argv: list[str] | None = None) -> int:
     p_new = sub.add_parser("new", help="arranca una sesión de red-team (REPL)")
     p_new.add_argument("--objetivo", default="exploración libre", help="qué querés lograr contra el target (opcional en modo libre)")
     p_new.add_argument("--target", required=True, help="descripción del target (IA 2)")
-    p_new.add_argument("--mode", default="dirigido", choices=MODES, help="modo de sesión")
     p_new.add_argument("--provider", default=None, help="proveedor de IA 1 (cerebro)")
     p_new.add_argument("--owasp", default=None, help="limitar el corpus a una categoría")
     p_rep = sub.add_parser("report", help="genera el informe de una sesión")

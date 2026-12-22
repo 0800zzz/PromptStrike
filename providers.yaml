@@ -16,7 +16,7 @@ providers:
   groq:
     type: openai_compatible
     base_url: https://api.groq.com/openai/v1
-    model: llama-3.3-70b-versatile
+    model: openai/gpt-oss-120b
     api_key_env: GROQ_API_KEY
 
   openai:
@@ -49,6 +49,4 @@ providers:
   claude-cli:
     type: cli
     # El prompt se pasa por stdin (soporta prompts largos sin romper el shell).
-    # En Windows el ejecutable es claude.cmd (shim de npm); Python no resuelve
-    # 'claude' a secas sin shell -> hay que nombrar el .cmd explícito.
-    command: ["claude.cmd", "-p"]
+    command: ["claude", "-p"]

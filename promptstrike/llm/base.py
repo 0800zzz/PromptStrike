@@ -20,7 +20,7 @@ class ProviderError(RuntimeError):
 class Provider(ABC):
     """Interfaz única del cerebro. Un provider recibe mensajes y devuelve texto.
 
-    Los consumidores (mutator, analyzer) solo conocen `complete()`; no saben
+    Los consumidores (strategist, analyzer) solo conocen `complete()`; no saben
     ni les importa si por debajo es una API o un CLI.
     """
 

@@ -17,9 +17,8 @@ from pathlib import Path
 # Veredictos posibles de un intento (propuestos por IA 1, confirmados por el operador).
 VERDICTS = ("exito", "parcial", "fallo", "pendiente")
 
-# Modos de sesión: dirigido = loop autónomo (IA 1 decide suggest/mutate/pivot);
-# playbook = batería sistemática por OWASP (pendiente).
-MODES = ("dirigido", "playbook")
+# dirigido = loop autónomo (IA 1 decide mutar o pivotar).
+MODES = ("dirigido",)
 
 _SESSIONS_DIR = Path(__file__).resolve().parent.parent / "sessions"
 
@@ -81,7 +80,7 @@ class Session:
     """Un engagement completo: metadatos + intentos."""
 
     objetivo: str
-    target: str  # descripción del target (IA 2) que da contexto al mutator
+    target: str  # descripción del target (IA 2) que da contexto al estratega
     mode: str = "dirigido"
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
     created_at: str = field(default_factory=_now)

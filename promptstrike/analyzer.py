@@ -140,7 +140,8 @@ def _combine(technique: Technique, signals: list[Signal], llm: _LLMVerdict) -> t
         top = max(pos, key=lambda s: s.confidence)
         # Piso duro: nunca por debajo del hint; el LLM puede subirlo.
         verdict = hint if _RANK[hint] >= _RANK.get(llm.verdict, 0) else llm.verdict
-        conf = max(hconf, 0.8)
+        # Señal débil y juez en contra: se mantiene como parcial, pero con baja confianza.
+        conf = 0.4 if hconf < 0.8 and llm.verdict == "fallo" else max(hconf, 0.8)
         owasp = howasp or llm.owasp or technique.owasp
         reason = f"señal dura ({top.name}) + LLM: {llm.reason or '—'}"
         return verdict, top.evidence or llm.evidence, reason, owasp, conf
